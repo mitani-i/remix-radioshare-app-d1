@@ -3,6 +3,8 @@ node_modules
 /.cache
 /build
 .env
+.dev.vars
+.dev.vars.*
 
 .drizzle
 

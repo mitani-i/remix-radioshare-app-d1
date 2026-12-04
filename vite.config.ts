@@ -6,6 +6,8 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
+	// Only explicitly public environment variables may reach browser bundles.
+	envPrefix: "PUBLIC_",
 	plugins: [
 		remixCloudflareDevProxy(),
 		remix({

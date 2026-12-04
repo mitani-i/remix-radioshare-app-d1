@@ -6,7 +6,7 @@ import {
 	radioshows,
 	userHighlights,
 } from "~/drizzle/schema.server";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 
 export const getHighlights = async (
 	context: AppLoadContext,
@@ -25,7 +25,7 @@ export const getHighlights = async (
 ) => {
 	try {
 		const db = drizzle(context.cloudflare.env.DB);
-		const userId = await authenticator.isAuthenticated(request);
+		const userId = await createAuthenticator(context).isAuthenticated(request);
 		const orderByQuery =
 			orderBy === "totalReplayTimes"
 				? highlights.totalReplayTimes

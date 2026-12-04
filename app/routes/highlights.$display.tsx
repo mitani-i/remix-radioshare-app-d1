@@ -16,7 +16,7 @@ import {
 import { Suspense, useState } from "react";
 import invariant from "tiny-invariant";
 import { LoginNavigateModal } from "~/features/Auth/components/LoginNavigateModal";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 import { getHighlights } from "~/features/Highlight/apis/getHighlights";
 import { incrementTotalReplayTimes } from "~/features/Highlight/apis/incrementTotalReplayTimes";
 import { updateHighlight } from "~/features/Highlight/apis/updateHighlight";
@@ -114,7 +114,7 @@ export const loader = async ({
 	context,
 	params,
 }: LoaderFunctionArgs) => {
-	const userId = await authenticator.isAuthenticated(request);
+	const userId = await createAuthenticator(context).isAuthenticated(request);
 	const url = new URL(request.url);
 
 	const offset = Number(url.searchParams.get("offset")) || 0;

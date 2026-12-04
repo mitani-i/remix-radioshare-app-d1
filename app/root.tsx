@@ -53,8 +53,8 @@ import { useToastNotifications } from "~/features/Notification/hooks/useToastNot
 import { isSideMenuOpenAtom } from "~/features/Player/atoms/isSideMenuOpenAtom";
 import { getRadioshows } from "~/features/Radioshow/apis/getRadioshows";
 import type { loader as highlightsLoader } from "~/routes/highlights.$display";
-import { authenticator } from "./features/Auth/services/auth.server";
-import { commitSession } from "./features/Auth/session.server";
+import { createAuthenticator } from "./features/Auth/services/auth.server";
+import { getSessionStorage } from "./features/Auth/session.server";
 
 export const meta: MetaFunction = () => {
 	return [
@@ -76,8 +76,8 @@ export const meta: MetaFunction = () => {
 
 export const loader = async ({ context, request }: LoaderFunctionArgs) => {
 	const radioShows = await getRadioshows(context, 0);
-	const { toastMessage, session } = await getToastFromSession(request);
-	const user = await authenticator.isAuthenticated(request, {});
+	const { toastMessage, session } = await getToastFromSession(request, context);
+	const user = await createAuthenticator(context).isAuthenticated(request, {});
 
 	if (!radioShows) {
 		throw new Response("Not Found", { status: 404 });
@@ -87,7 +87,7 @@ export const loader = async ({ context, request }: LoaderFunctionArgs) => {
 		{ radioShows, user, toastMessage },
 		{
 			headers: {
-				"Set-Cookie": await commitSession(session),
+				"Set-Cookie": await getSessionStorage(context).commitSession(session),
 			},
 		},
 	);

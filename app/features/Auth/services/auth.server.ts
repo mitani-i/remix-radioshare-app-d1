@@ -5,9 +5,7 @@ import { GoogleStrategy } from "remix-auth-google";
 import { createUserWithoutPassoword } from "../apis/createUserWithoutPassword";
 import { getUserIdByEmail } from "../apis/getUserIdByEmail";
 import { signIn } from "../apis/signIn";
-import { sessionStorage } from "../session.server";
-
-export const authenticator = new Authenticator<string>(sessionStorage);
+import { getSessionStorage } from "../session.server";
 
 const formStrategy = new FormStrategy(async ({ form, context }) => {
 	const email = form.get("email");
@@ -20,43 +18,46 @@ const formStrategy = new FormStrategy(async ({ form, context }) => {
 	return userId;
 });
 
-authenticator.use(formStrategy, "user-signin");
-
-if (
-	!(
-		import.meta.env.VITE_GOOGLE_CLIENT_ID &&
-		import.meta.env.VITE_GOOGLE_CLIENT_SECRET &&
-		import.meta.env.VITE_CLIENT_URL
-	)
-) {
-	throw new Error(
-		"GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET、CLIENT_URLが設定されていません。",
-	);
+export function createAuthenticator(context: AppLoadContext) {
+	const authenticator = new Authenticator<string>(getSessionStorage(context));
+	authenticator.use(formStrategy, "user-signin");
+	return authenticator;
 }
 
-const googleStrategy = new GoogleStrategy(
-	{
-		clientID: import.meta.env.VITE_GOOGLE_CLIENT_ID || "",
-		clientSecret: import.meta.env.VITE_GOOGLE_CLIENT_SECRET || "",
-		callbackURL: `${import.meta.env.VITE_CLIENT_URL}/api/auth/google/callback`,
-	},
-	async ({ profile, context }) => {
-		const userId = await getUserIdByEmail(
-			profile.emails[0].value,
-			context as AppLoadContext,
-		);
+export function createGoogleAuthenticator(context: AppLoadContext) {
+	const { GOOGLE_CLIENT_SECRET, VITE_GOOGLE_CLIENT_ID, VITE_CLIENT_URL } =
+		context.cloudflare.env;
 
-		if (userId) {
-			return userId;
-		}
+	if (!GOOGLE_CLIENT_SECRET || !VITE_GOOGLE_CLIENT_ID || !VITE_CLIENT_URL) {
+		throw new Response("Google login is unavailable.", { status: 503 });
+	}
 
-		const newUser = await createUserWithoutPassoword(
-			profile,
-			context as AppLoadContext,
-		);
+	const googleAuthenticator = createAuthenticator(context);
+	const googleStrategy = new GoogleStrategy(
+		{
+			clientID: VITE_GOOGLE_CLIENT_ID,
+			clientSecret: GOOGLE_CLIENT_SECRET,
+			callbackURL: `${VITE_CLIENT_URL.replace(/\/$/, "")}/api/auth/google/callback`,
+		},
+		async ({ profile, context }) => {
+			const userId = await getUserIdByEmail(
+				profile.emails[0].value,
+				context as AppLoadContext,
+			);
 
-		return newUser?.id;
-	},
-);
+			if (userId) {
+				return userId;
+			}
 
-authenticator.use(googleStrategy);
+			const newUser = await createUserWithoutPassoword(
+				profile,
+				context as AppLoadContext,
+			);
+
+			return newUser?.id;
+		},
+	);
+
+	googleAuthenticator.use(googleStrategy);
+	return googleAuthenticator;
+}

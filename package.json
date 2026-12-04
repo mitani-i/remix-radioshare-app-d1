@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "remix vite:build",
+		"postbuild": "node scripts/check-client-secrets.mjs",
 		"deploy": "wrangler pages deploy ./build/client",
 		"dev": "remix vite:dev",
 		"start": "wrangler pages dev ./build/client",

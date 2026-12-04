@@ -1,8 +1,8 @@
 import { type ActionFunctionArgs, redirect } from "@remix-run/cloudflare";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createGoogleAuthenticator } from "~/features/Auth/services/auth.server";
 
 export async function action({ request, context }: ActionFunctionArgs) {
-	await authenticator.authenticate("google", request, {
+	await createGoogleAuthenticator(context).authenticate("google", request, {
 		context: context,
 	});
 

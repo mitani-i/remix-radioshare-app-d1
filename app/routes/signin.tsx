@@ -9,30 +9,39 @@ import {
 	Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { json, redirect } from "@remix-run/cloudflare";
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
+import {
+	type ActionFunctionArgs,
+	type LoaderFunctionArgs,
+	json,
+	redirect,
+} from "@remix-run/cloudflare";
 import { Form, Link, useActionData, useLoaderData } from "@remix-run/react";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { z } from "zod";
 import { getUserIdByEmail } from "~/features/Auth/apis/getUserIdByEmail";
 import { GoogleButton } from "~/features/Auth/components/GoogleButton";
-import { authenticator } from "~/features/Auth/services/auth.server";
-import { commitSession, getSession } from "~/features/Auth/session.server";
+import {
+	createAuthenticator,
+	createGoogleAuthenticator,
+} from "~/features/Auth/services/auth.server";
+import { getSessionStorage } from "~/features/Auth/session.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-	await authenticator.isAuthenticated(request, {
+export const loader = async ({ request, context }: LoaderFunctionArgs) => {
+	await createAuthenticator(context).isAuthenticated(request, {
 		successRedirect: "/highlights/all",
 	});
 
-	const session = await getSession(request.headers.get("cookie"));
+	const session = await getSessionStorage(context).getSession(
+		request.headers.get("cookie"),
+	);
 	const toastMessage = (session.get("message") as string) || null;
 
 	return json(
 		{ toastMessage },
 		{
 			headers: {
-				"Set-Cookie": await commitSession(session),
+				"Set-Cookie": await getSessionStorage(context).commitSession(session),
 			},
 		},
 	);
@@ -69,6 +78,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
 			}
 
 			try {
+				const authenticator = createAuthenticator(context);
 				const userId = await authenticator.authenticate(
 					"user-signin",
 					request,
@@ -78,11 +88,13 @@ export async function action({ request, context }: ActionFunctionArgs) {
 					},
 				);
 
-				const session = await getSession(request.headers.get("cookie"));
+				const session = await getSessionStorage(context).getSession(
+					request.headers.get("cookie"),
+				);
 				session.set(authenticator.sessionKey, userId);
 				// commit the session
 				const headers = new Headers({
-					"Set-Cookie": await commitSession(session),
+					"Set-Cookie": await getSessionStorage(context).commitSession(session),
 				});
 				return redirect("/success", { headers });
 			} catch (error) {
@@ -94,11 +106,15 @@ export async function action({ request, context }: ActionFunctionArgs) {
 			}
 		}
 		case "googleSignIn":
-			return authenticator.authenticate("google", request, {
-				failureRedirect: "/signin",
-				successRedirect: "/highlights/all",
-				context: context,
-			});
+			return createGoogleAuthenticator(context).authenticate(
+				"google",
+				request,
+				{
+					failureRedirect: "/signin",
+					successRedirect: "/highlights/all",
+					context: context,
+				},
+			);
 		default:
 			return json({
 				success: false,
