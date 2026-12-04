@@ -1,7 +1,7 @@
 import { type AppLoadContext, json } from "@remix-run/cloudflare";
 import { drizzle } from "drizzle-orm/d1";
 import { radioshows } from "~/drizzle/schema.server";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 import type { createRadioshowType } from "../types/createRadioshowType";
 
 export const createRadioshow = async (
@@ -10,7 +10,7 @@ export const createRadioshow = async (
 	request: Request,
 ) => {
 	try {
-		const userId = await authenticator.isAuthenticated(request);
+		const userId = await createAuthenticator(context).isAuthenticated(request);
 		if (!userId) {
 			throw new Error("User not authenticated");
 		}

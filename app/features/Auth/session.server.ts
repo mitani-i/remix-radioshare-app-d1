@@ -1,19 +1,23 @@
-import { createCookieSessionStorage } from "@remix-run/cloudflare";
+import {
+	type AppLoadContext,
+	createCookieSessionStorage,
+} from "@remix-run/cloudflare";
 
-const sessionSecret: string | undefined = import.meta.env.VITE_SESSION_SECRET;
-if (sessionSecret === undefined)
-	throw new Error("SESSION_SECRETを設定してください。");
+export function getSessionStorage(context: AppLoadContext) {
+	const { SESSION_SECRET } = context.cloudflare.env;
+	if (!SESSION_SECRET) {
+		throw new Response("Session storage is unavailable.", { status: 503 });
+	}
 
-export const sessionStorage = createCookieSessionStorage({
-	cookie: {
-		name: "auth_session",
-		sameSite: "lax",
-		path: "/",
-		httpOnly: true,
-		secrets: [sessionSecret],
-		secure: import.meta.env.VITE_NODE_ENV === "production",
-		maxAge: 60 * 60 * 24,
-	},
-});
-
-export const { getSession, commitSession, destroySession } = sessionStorage;
+	return createCookieSessionStorage({
+		cookie: {
+			name: "auth_session",
+			sameSite: "lax",
+			path: "/",
+			httpOnly: true,
+			secrets: [SESSION_SECRET],
+			secure: import.meta.env.PROD,
+			maxAge: 60 * 60 * 24,
+		},
+	});
+}

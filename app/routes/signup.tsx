@@ -9,19 +9,23 @@ import {
 	Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { type LoaderFunctionArgs, json, redirect } from "@remix-run/cloudflare";
-import type { ActionFunctionArgs } from "@remix-run/node";
+import {
+	type ActionFunctionArgs,
+	type LoaderFunctionArgs,
+	json,
+	redirect,
+} from "@remix-run/cloudflare";
 import { Form, Link, useActionData } from "@remix-run/react";
 import { IconX } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { z } from "zod";
 import { createUser } from "~/features/Auth/apis/createUser";
 import { getUserIdByEmail } from "~/features/Auth/apis/getUserIdByEmail";
-import { authenticator } from "~/features/Auth/services/auth.server";
-import { commitSession, getSession } from "~/features/Auth/session.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
+import { getSessionStorage } from "~/features/Auth/session.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-	const user = await authenticator.isAuthenticated(request, {
+export const loader = async ({ request, context }: LoaderFunctionArgs) => {
+	const user = await createAuthenticator(context).isAuthenticated(request, {
 		successRedirect: "/",
 	});
 	return { user };
@@ -31,7 +35,9 @@ export async function action({ request, context }: ActionFunctionArgs) {
 	const formData = await request.formData();
 	const submission = parseWithZod(formData, { schema });
 
-	const session = await getSession(request.headers.get("cookie"));
+	const session = await getSessionStorage(context).getSession(
+		request.headers.get("cookie"),
+	);
 	session.flash("message", "Task created!");
 
 	if (submission.status !== "success") {
@@ -54,7 +60,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
 	await createUser(submission.value, context);
 	return redirect("/signin", {
 		headers: {
-			"Set-Cookie": await commitSession(session),
+			"Set-Cookie": await getSessionStorage(context).commitSession(session),
 		},
 	});
 }

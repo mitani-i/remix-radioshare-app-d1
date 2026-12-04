@@ -1,7 +1,7 @@
 import { type AppLoadContext, json } from "@remix-run/cloudflare";
 import { drizzle } from "drizzle-orm/d1";
 import { userHighlights } from "~/drizzle/schema.server";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 
 type SetValuesType = {
 	replayed?: boolean;
@@ -17,7 +17,7 @@ export const updateHighlight = async (
 	saved?: boolean,
 	liked?: boolean,
 ) => {
-	const userId = await authenticator.isAuthenticated(request);
+	const userId = await createAuthenticator(context).isAuthenticated(request);
 	if (!userId) {
 		return { error: "User not authenticated", authenticated: false };
 	}

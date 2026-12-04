@@ -24,3 +24,16 @@
 - 複数の切り抜きを組み合わせたまとめを作れるようにする。
 - SearchBoxの設置
 - 切り抜きを配信元と協業し収益化
+
+## 認証の設定
+
+Cloudflare Pages の **Settings → Variables and Secrets** で、
+`GOOGLE_CLIENT_SECRET` と `SESSION_SECRET` を暗号化されたサーバー側の
+シークレットとして設定してください。`VITE_GOOGLE_CLIENT_ID` と `VITE_CLIENT_URL`
+も実行時に Cloudflare のバインディングから読み取ります。
+ローカル環境では、これらを Git 管理外の `.dev.vars` に設定します。
+`VITE_GOOGLE_CLIENT_SECRET` と `VITE_SESSION_SECRET` は使用しません。
+
+漏えい対応では、修正版のデプロイに加えて Google Auth Platform で新しいシークレットを
+作成し、ログインを確認してから古いシークレットを無効化してください。
+セッション署名鍵を交換した場合、利用者は再ログインが必要です。

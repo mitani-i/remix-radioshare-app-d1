@@ -1,6 +1,8 @@
-import type { ActionFunctionArgs } from "@remix-run/node";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import type { ActionFunctionArgs } from "@remix-run/cloudflare";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 
-export const action = async ({ request }: ActionFunctionArgs) => {
-	await authenticator.logout(request, { redirectTo: "/logout-callback" });
+export const action = async ({ request, context }: ActionFunctionArgs) => {
+	await createAuthenticator(context).logout(request, {
+		redirectTo: "/logout-callback",
+	});
 };

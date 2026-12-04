@@ -1,7 +1,7 @@
 import { type AppLoadContext, json } from "@remix-run/cloudflare";
 import { drizzle } from "drizzle-orm/d1";
 import { highlights } from "~/drizzle/schema.server";
-import { authenticator } from "~/features/Auth/services/auth.server";
+import { createAuthenticator } from "~/features/Auth/services/auth.server";
 import type { createHighlightType } from "../types/createHighlightType";
 
 export const createHighlight = async (
@@ -22,7 +22,7 @@ export const createHighlight = async (
 			endMinutes,
 			endHours,
 		} = formData;
-		const userId = await authenticator.isAuthenticated(request);
+		const userId = await createAuthenticator(context).isAuthenticated(request);
 		if (!userId) {
 			throw new Error("User not authenticated");
 		}

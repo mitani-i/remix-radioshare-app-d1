@@ -16,7 +16,11 @@ export const action: ActionFunction = async ({
 	const result = await deleteHighlight(highlightId, context);
 
 	if (result.status === 201) {
-		const headers = await setToastInSession(request, "HighlightDeleted");
+		const headers = await setToastInSession(
+			request,
+			context,
+			"HighlightDeleted",
+		);
 		return redirect("/highlights/all", { headers });
 	} else {
 		return json({ message: "An error occurred" }, { status: 500 });
